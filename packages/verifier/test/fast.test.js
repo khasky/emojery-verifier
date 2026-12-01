@@ -111,6 +111,24 @@ test("a mirror that lags is a note; an anchor kept out of the mirror fails", asy
   assert.match(report.failures.join("\n"), /missing from the mirror/);
 });
 
+test("the mirror's lag is how long the bucket has held the anchor it lacks", async () => {
+  // A day of quiet, then a new anchor: the mirror is a day behind in anchoredAt, minutes in time.
+  const p = new Publisher();
+  await p.seal(junk(300));
+  await p.publish();
+  await p.anchor(NOW - 86400);
+  p.syncMirror();
+  await p.seal(junk(10, 300));
+  await p.publish();
+  await p.anchor(NOW - 600);
+  const fresh = await run(p);
+  assert.equal(fresh.report.verdict, "PASS", fresh.report.toText());
+  assert.match(fresh.report.warnings.join("\n"), /the mirror lags: its newest anchor is 300, the bucket's is 310/);
+  const stale = await run(p, undefined, NOW - 600 + 3 * 3600);
+  assert.equal(stale.report.verdict, "WAIT", stale.report.toText());
+  assert.match(stale.report.waits.join("\n"), /^anchor 310 has been in the bucket for 3 h 0 min and is not in the mirror yet$/m);
+});
+
 test("an unanchored tail is a note, then a WAIT after two intervals", async () => {
   const p = await honest();
   const first = await run(p);
@@ -143,8 +161,12 @@ test("a rewind is reported; the shared prefix keeps its old paths", async () => 
   const { report, state } = await run(p, first.state);
   assert.equal(report.verdict, "PASS", report.toText());
   assert.match(report.info.join("\n"), /g0 closed .* at size 512 \(database incident\); 88 later entries were not carried over, 88 of them anchored/);
-  assert.match(report.warnings.join("\n"), /dropped 88/);
+  // The mirror already holds the rewind: the run that copied it was the one to warn.
+  assert.doesNotMatch(report.warnings.join("\n"), /dropped/);
   assert.equal(state.origin, "log-staging.emojery.app/g1");
+  p.mirror.delete("index.json");
+  const unseen = await run(p, first.state);
+  assert.match(unseen.report.warnings.join("\n"), /a rewind dropped 88 published entries of log-staging.emojery.app\/g0, 88 of them anchored/);
   assert.ok(p.bucket.has("g0/tile/entries/001"));
   assert.ok(p.bucket.has("g1/tile/entries/002.p/20"));
 });
@@ -201,7 +223,7 @@ test("an unreadable mirror, or one far behind, is a WAIT", async () => {
   await p.seal(junk(10, 300));
   await p.publish();
   await p.anchor(NOW + 5 * 1800);
-  const behind = await run(p, undefined, NOW + 5 * 1800);
+  const behind = await run(p, undefined, NOW + 5 * 1800 + 3 * 3600);
   assert.equal(behind.report.verdict, "WAIT", behind.report.toText());
 });
 

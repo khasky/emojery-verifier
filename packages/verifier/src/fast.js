@@ -192,7 +192,7 @@ export async function fastCheck(ctx, pinned) {
   }, anchor);
 
   // 5. The mirror's history of anchors.
-  if (anchor) await mirrorCheck(ctx, prefix, anchor, /** @type {number} */ (chain[chain.length - 1].anchoredAt), subtree, cp);
+  if (anchor) await mirrorCheck(ctx, prefix, anchor, chain, subtree, cp);
   else {
     const m = await ctx.mirror.get(`${prefix}/anchors/latest.json`);
     if (!m.ok && !m.missing) report.wait("the mirror could not be read");
@@ -285,11 +285,12 @@ async function consistent(subtree, a, b, what) {
 }
 
 /**
- * @param {Ctx} ctx @param {string} prefix @param {GoodAnchor} anchor @param {number} oldestUnseen anchoredAt of the oldest anchor walked
+ * @param {Ctx} ctx @param {string} prefix @param {GoodAnchor} anchor @param {GoodAnchor[]} chain the anchors walked, newest first
  * @param {import("@emojery/shared/core").SubtreeHash} subtree @param {{ size: number }} cp
  */
-async function mirrorCheck(ctx, prefix, anchor, oldestUnseen, subtree, cp) {
+async function mirrorCheck(ctx, prefix, anchor, chain, subtree, cp) {
   const s = anchor.checkpoint;
+  const oldestUnseen = /** @type {number} */ (chain[chain.length - 1].anchoredAt);
   const latest = await ctx.mirror.get(`${prefix}/anchors/latest.json`);
   if (!latest.ok) {
     if (!latest.missing) ctx.report.wait("the mirror could not be read: the anchor is not checked against the shared history");
@@ -307,8 +308,11 @@ async function mirrorCheck(ctx, prefix, anchor, oldestUnseen, subtree, cp) {
     return;
   }
   if (L.checkpoint.size < s.size) {
-    const behind = /** @type {number} */ (anchor.anchoredAt) - /** @type {number} */ (L.anchoredAt);
-    if (behind > 4 * ctx.pins.anchorIntervalS) ctx.report.wait(`the mirror is ${behind} s behind the bucket's newest anchor: anchors above ${L.checkpoint.size} are not in the shared history yet`);
+    // The oldest anchor the mirror lacks, as far back as the walk went: how long the shared
+    // history has gone without it. The time between the two newest anchors says nothing here.
+    const lacked = chain.filter((a) => a.checkpoint && a.checkpoint.size > L.checkpoint.size).at(-1) ?? anchor;
+    const unseen = ctx.now - /** @type {number} */ (lacked.anchoredAt);
+    if (unseen > 4 * ctx.pins.anchorIntervalS) ctx.report.wait(`anchor ${lacked.checkpoint?.size} has been in the bucket for ${duration(unseen)} and is not in the mirror yet`);
     else ctx.report.warn(`the mirror lags: its newest anchor is ${L.checkpoint.size}, the bucket's is ${s.size}`);
     if (s.size <= cp.size) await tileCheck(ctx, () => consistent(subtree, L.checkpoint, s, "the mirror's newest anchor and the bucket's"), anchor);
     return;
@@ -316,6 +320,28 @@ async function mirrorCheck(ctx, prefix, anchor, oldestUnseen, subtree, cp) {
   const gap = /** @type {number} */ (L.anchoredAt) - /** @type {number} */ (anchor.anchoredAt);
   if (gap >= 2 * ctx.pins.anchorIntervalS) ctx.report.fail(`anchor ${s.size} is missing from the mirror, whose newest anchor ${L.checkpoint.size} is ${gap} s newer: an anchor kept out of the shared history`);
   else ctx.report.warn(`anchor ${s.size} is not in the mirror yet`);
+}
+
+/**
+ * Whether the mirror's index.json already records the rewind that closed `origin`: the
+ * shared history has it, so the run that copied it was the one to warn.
+ * @param {Ctx} ctx @param {string} origin
+ */
+async function mirrorHasRewind(ctx, origin) {
+  const held = await ctx.mirror.get("index.json");
+  if (!held.ok) return false;
+  // A mirror copy that does not verify counts as not holding it: the warning stays.
+  const gens = await generations(text(held), ctx.logName, (g, s) => logKeyBytes(ctx.pins, g, s)).catch(() => []);
+  return gens.some((x) => x.origin === origin && x.rewind !== undefined);
+}
+
+/** @param {number} s seconds */
+function duration(s) {
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ${m % 60} min`;
+  return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
 /**
@@ -355,7 +381,7 @@ async function closedGeneration(ctx, gens, g, subtree, cp, pinned) {
   const dropped = r.m - r.n;
   const droppedAnchored = Math.max(0, (a?.size ?? 0) - r.n);
   ctx.report.note(`${g.origin} closed on ${new Date(r.at).toISOString().slice(0, 10)} at size ${r.n} (${r.reason}); ${dropped} later entries were not carried over, ${droppedAnchored} of them anchored`);
-  if (dropped > 0) ctx.report.warn(`a rewind dropped ${dropped} published entries of ${g.origin}, ${droppedAnchored} of them anchored`);
+  if (dropped > 0 && !(await mirrorHasRewind(ctx, g.origin))) ctx.report.warn(`a rewind dropped ${dropped} published entries of ${g.origin}, ${droppedAnchored} of them anchored`);
 }
 
 /**
