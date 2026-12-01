@@ -135,7 +135,7 @@ async function main() {
       await saveState(args.state, file);
     }
     if (mirrorDir) {
-      const r = await recordRun({ dir: mirrorDir, bucket: ctx.bucket, logName: args.log, keyAt: (g, s) => logKeyBytes(pins, g, s), report, state: file.logs[args.log], jwksAdded, now: new Date() });
+      const r = await recordRun({ dir: mirrorDir, bucket: ctx.bucket, logName: args.log, keyAt: (g, s) => logKeyBytes(pins, g, s), report, state: file.logs[args.log], jwksAdded, now: new Date(), full: Boolean(args.full) });
       if (args["message-file"]) await writeFile(args["message-file"], `${r.message}
 `);
     }

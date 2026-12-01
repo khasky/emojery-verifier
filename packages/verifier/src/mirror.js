@@ -93,7 +93,10 @@ export async function snapshotJwks(dir, providers, getJson, note) {
  */
 export async function mirrorAnchors(dir, bucket, prefix) {
   const latest = await bucket.get(`${prefix}/anchors/latest.json`);
-  if (!latest.ok) return { written: 0, conflicts: 0 };
+  if (!latest.ok) return { written: 0, conflicts: 0, newest: null, opened: false };
+  const opened = !(await readLocal(dir, `${prefix}/anchors/latest.json`));
+  /** @type {number | null} */
+  let newest = null;
   let written = 0;
   let conflicts = 0;
   /** @type {Uint8Array | null} */
@@ -112,18 +115,47 @@ export async function mirrorAnchors(dir, bucket, prefix) {
     }
     await writeLocal(dir, path, file);
     written++;
-    if (first) first = false;
+    if (first) {
+      first = false;
+      newest = size;
+    }
     if (anchor.prev === undefined) break;
     const prev = await bucket.get(`${prefix}/anchors/${anchor.prev}.json`);
     file = prev.ok ? prev.bytes : null;
   }
   if (conflicts === 0 && written > 0) await writeLocal(dir, `${prefix}/anchors/latest.json`, latest.bytes);
-  return { written, conflicts };
+  return { written, conflicts, newest, opened: opened && written > 0 };
+}
+
+/**
+ * The commit message for one run, lowercase, its first line led by the run's main event the
+ * way the old log's history read: a failure, a new generation, new anchors, new keys, a new
+ * index.json, else the verdict alone. The body lists everything the commit holds.
+ * @param {{ verdict: string, origin: string | null, size: number | null, full: boolean, anchor: { origin: string, size: number } | null, anchors: number, conflicts: number, opened: string | null, jwks: number, index: boolean }} r
+ */
+export function commitMessage(r) {
+  const verdict = r.verdict.toLowerCase();
+  const at = `${r.origin ?? "-"} ${r.size ?? "-"}`;
+  const wait = verdict === "wait" ? " (wait)" : "";
+  let head;
+  if (r.conflicts) head = `❌ anchor conflict ${at}`;
+  else if (verdict === "fail") head = `❌ fail ${at}`;
+  else if (r.opened) head = `🧹 new generation ${r.opened}${wait}`;
+  else if (r.anchor) head = `${wait ? "⏳" : "⚓"} anchor ${r.anchor.origin} ${r.anchor.size}`;
+  else if (r.jwks) head = `🔐 add ${r.jwks} jwks ${r.jwks === 1 ? "key" : "keys"}${wait}`;
+  else if (r.index) head = `🧭 update index${wait}`;
+  else head = `${wait ? "⏳" : "✅"} ${r.full ? "full " : ""}${verdict} ${at}`;
+  const body = [`verdict: ${verdict} at ${at}${r.full ? ", full replay" : ""}`];
+  if (r.anchors) body.push(`anchors: ${r.anchors} new`);
+  if (r.conflicts) body.push(`anchor conflicts: ${r.conflicts}`);
+  if (r.jwks) body.push(`jwks: ${r.jwks} new`);
+  if (r.index) body.push("index.json: updated");
+  return `${head}\n\n${body.join("\n")}`;
 }
 
 /**
  * After a check: the anchors of every generation, index.json on PASS, the verdict line.
- * @param {{ dir: string, bucket: any, logName: string, keyAt: import("./log.js").KeyAt, report: import("./report.js").Report, state: { origin: string, size: number } | undefined, jwksAdded: string[], now: Date }} o
+ * @param {{ dir: string, bucket: any, logName: string, keyAt: import("./log.js").KeyAt, report: import("./report.js").Report, state: { origin: string, size: number } | undefined, jwksAdded: string[], now: Date, full?: boolean }} o
  */
 export async function recordRun(o) {
   const { dir, bucket, report, state, jwksAdded, now } = o;
@@ -131,14 +163,26 @@ export async function recordRun(o) {
   // A bad index.json has already failed the check; its anchors are still worth keeping.
   const gens = (await generations(idx.ok ? text(idx) : null, o.logName, o.keyAt).catch(() => [{ generation: 0 }])).map((g) => g.generation);
   let anchors = 0;
+  let conflicts = 0;
+  /** @type {{ origin: string, size: number } | null} */
+  let anchor = null;
+  /** @type {string | null} */
+  let opened = null;
   for (const g of gens) {
     const r = await mirrorAnchors(dir, bucket, `g${g}`);
     anchors += r.written;
+    conflicts += r.conflicts;
+    if (r.newest !== null) anchor = { origin: `${o.logName}/g${g}`, size: r.newest };
+    if (r.opened) opened = `${o.logName}/g${g}`;
     if (r.conflicts) report.fail(`g${g}: the bucket's anchor differs from the mirror's at the same size; kept beside it as a conflict file`);
   }
+  let index = false;
   if (report.verdict === "PASS" && idx.ok) {
     const held = await readLocal(dir, "index.json");
-    if (!held || !same(held, idx.bytes)) await writeLocal(dir, "index.json", idx.bytes);
+    if (!held || !same(held, idx.bytes)) {
+      await writeLocal(dir, "index.json", idx.bytes);
+      index = true;
+    }
   }
   const line = {
     at: now.toISOString(),
@@ -151,6 +195,7 @@ export async function recordRun(o) {
   const month = now.toISOString().slice(0, 7);
   await mkdir(join(dir, "verdicts"), { recursive: true });
   await appendFile(join(dir, "verdicts", `${month}.ndjson`), `${JSON.stringify(line)}\n`);
-  return { anchors, message: `sync ${report.verdict} ${state?.origin ?? "-"} ${state?.size ?? "-"}` };
+  const message = commitMessage({ verdict: report.verdict, origin: state?.origin ?? null, size: state?.size ?? null, full: o.full ?? false, anchor, anchors, conflicts, opened, jwks: jwksAdded.length, index });
+  return { anchors, message };
 }
 
