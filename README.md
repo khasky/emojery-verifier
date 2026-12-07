@@ -66,10 +66,6 @@ jobs:
 
 The cache carries the state between runs, so each run checks that the log extends what the previous one saw.
 
-## The 1.0.0 log
-
-The log of Emojery 1.0.0 ([`emojery-log`](https://github.com/khasky/emojery-log)) used another format and is frozen. Tag [`v1.0.0`](https://github.com/khasky/emojery-verifier/tree/v1.0.0) of this repository verifies it.
-
 ## Packages
 
 | Package | What |
