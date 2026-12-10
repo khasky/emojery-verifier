@@ -15,6 +15,8 @@ export class Report {
     this.warnings = [];
     /** @type {string[]} */
     this.info = [];
+    /** The warnings that only say the mirror lacks an anchor the bucket holds. @type {Set<string>} */
+    this.mirrorLag = new Set();
   }
 
   /** A contradiction: the verdict is FAIL. @param {string} s */
@@ -30,6 +32,13 @@ export class Report {
   /** A note on a PASS. @param {string} s */
   warn(s) {
     this.warnings.push(s);
+  }
+
+  /** A note on a PASS that the mirror lacks an anchor the bucket holds: a run that copies the
+   * anchors over itself closes it. @param {string} s */
+  lag(s) {
+    this.warn(s);
+    this.mirrorLag.add(s);
   }
 
   /** @param {string} s */

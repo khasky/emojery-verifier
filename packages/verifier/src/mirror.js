@@ -217,7 +217,9 @@ export async function recordRun(o) {
     verdict: report.verdict,
     origin: state?.origin ?? null,
     size: state?.size ?? null,
-    notes: [...report.failures, ...report.waits, ...report.warnings],
+    // A lag this run closed by copying the anchors is not worth a line of its own: left in, the
+    // next run's line would differ by that note alone and make a commit of its own.
+    notes: [...report.failures, ...report.waits, ...report.warnings.filter((w) => !(anchors > 0 && conflicts === 0 && report.mirrorLag.has(w)))],
     jwksAdded,
   };
   const month = now.toISOString().slice(0, 7);
