@@ -38,17 +38,17 @@ test("copies new anchors along prev, once, and moves latest.json", async () => {
 
     const first = await run(dir, pub);
     assert.equal(first.anchors, 2);
-    assert.equal(first.message, `🧹 new generation ${pub.logName}/g0\n\nverdict: pass at ${pub.origin} 3\nanchors: 2 new`);
+    assert.equal(first.message, "🌱 Log started: first timestamp in Rekor at 3 entries");
     assert.deepEqual((await readdir(join(dir, "g0/anchors"))).sort(), ["2.json", "3.json", "latest.json"]);
     assert.equal(await readFile(join(dir, "g0/anchors/latest.json"), "utf8"), await readFile(join(dir, "g0/anchors/3.json"), "utf8"));
 
     const again = await run(dir, pub);
     assert.equal(again.anchors, 0);
-    assert.equal(again.message.split("\n")[0], `✅ pass ${pub.origin} 3`);
+    assert.equal(again.message, "✅ Verified 3 entries");
     await pub.seal([leaf(3)]);
     await pub.publish();
     await pub.anchor(1_790_003_600);
-    assert.equal((await run(dir, pub)).message.split("\n")[0], `⚓ anchor ${pub.logName}/g0 4`);
+    assert.equal((await run(dir, pub)).message, "⚓ Timestamped the log at 4 entries in Rekor");
     const lines = (await readFile(join(dir, "verdicts/2026-10.ndjson"), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
     assert.equal(lines.length, 3);
     assert.deepEqual(Object.keys(lines[0]), ["at", "verdict", "origin", "size", "notes", "jwksAdded"]);
@@ -115,20 +115,24 @@ test("snapshots the providers' new RSA keys and reports what it added", async ()
   });
 });
 
-test("leads the commit message with the run's main event, in lowercase", () => {
+test("names the run's main event in plain words, with a body only for what the first line leaves out", () => {
   const base = { verdict: "PASS", origin: "log.emojery.app/g0", size: 64, full: false, anchor: null, anchors: 0, conflicts: 0, opened: null, jwks: 0, index: false };
-  const head = (r) => commitMessage({ ...base, ...r }).split("\n")[0];
-  assert.equal(head({}), "✅ pass log.emojery.app/g0 64");
-  assert.equal(head({ verdict: "WAIT" }), "⏳ wait log.emojery.app/g0 64");
-  assert.equal(head({ full: true }), "✅ full pass log.emojery.app/g0 64");
-  assert.equal(head({ anchor: { origin: "log.emojery.app/g0", size: 65 }, anchors: 1 }), "⚓ anchor log.emojery.app/g0 65");
-  assert.equal(head({ verdict: "WAIT", anchor: { origin: "log.emojery.app/g0", size: 65 }, anchors: 1 }), "⏳ anchor log.emojery.app/g0 65");
-  assert.equal(head({ jwks: 2, verdict: "WAIT" }), "🔐 add 2 jwks keys (wait)");
-  assert.equal(head({ index: true, jwks: 1 }), "🔐 add 1 jwks key");
-  assert.equal(head({ index: true }), "🧭 update index");
-  assert.equal(head({ opened: "log.emojery.app/g1", anchor: { origin: "log.emojery.app/g1", size: 1 } }), "🧹 new generation log.emojery.app/g1");
-  assert.equal(head({ verdict: "FAIL", anchor: { origin: "log.emojery.app/g0", size: 65 } }), "❌ fail log.emojery.app/g0 64");
-  assert.equal(head({ verdict: "FAIL", conflicts: 1 }), "❌ anchor conflict log.emojery.app/g0 64");
-  assert.equal(head({ origin: null, size: null, verdict: "FAIL" }), "❌ fail - -");
-  assert.equal(commitMessage({ ...base, jwks: 1, full: true }), "🔐 add 1 jwks key\n\nverdict: pass at log.emojery.app/g0 64, full replay\njwks: 1 new");
+  const msg = (r) => commitMessage({ ...base, ...r });
+  const g0 = (size) => ({ origin: "log.emojery.app/g0", size });
+  assert.equal(msg({}), "✅ Verified 64 entries");
+  assert.equal(msg({ size: 1 }), "✅ Verified 1 entry");
+  assert.equal(msg({ full: true }), "🔍 Nightly full check: all 64 entries replayed and verified");
+  assert.equal(msg({ verdict: "WAIT" }), "⏳ Check waiting at 64 entries: the newest part is not timestamped or not reachable yet");
+  assert.equal(msg({ anchor: g0(65), anchors: 1 }), "⚓ Timestamped the log at 65 entries in Rekor");
+  assert.equal(msg({ anchor: g0(65), anchors: 1, full: true }), "⚓ Timestamped the log at 65 entries in Rekor\n\nNightly full check: every entry was replayed from the start.");
+  assert.equal(msg({ verdict: "WAIT", anchor: { origin: "log-staging.emojery.app/g6", size: 157 }, anchors: 3 }), "⏳ Timestamped the log at 157 entries (generation 6) in Rekor (3 anchors) (check waiting)");
+  assert.equal(msg({ jwks: 2, verdict: "WAIT" }), "🔐 Saved 2 new sign-in provider keys (check waiting)");
+  assert.equal(msg({ index: true, jwks: 1 }), "🔐 Saved 1 new sign-in provider key\n\nAlso updated index.json.");
+  assert.equal(msg({ index: true }), "🧭 Updated the record of log restarts (index.json)");
+  assert.equal(msg({ opened: "log.emojery.app/g1", anchor: { origin: "log.emojery.app/g1", size: 1 }, anchors: 1 }), "🧹 Log restarted as generation 1");
+  assert.equal(msg({ opened: "log.emojery.app/g0", anchor: g0(3), anchors: 2 }), "🌱 Log started: first timestamp in Rekor at 3 entries");
+  assert.equal(msg({ verdict: "FAIL", anchor: g0(65), anchors: 1 }), "❌ Check failed at 64 entries: the log is inconsistent, see the notes in verdicts/\n\nAlso timestamped 1 anchor in Rekor.");
+  assert.equal(msg({ verdict: "FAIL", conflicts: 2 }), "❌ Anchor conflict at 64 entries: the log served a different anchor than the one recorded here\n\n2 anchors conflict.");
+  assert.equal(msg({ origin: null, size: null, verdict: "FAIL" }), "❌ Check failed at an unknown number of entries: the log is inconsistent, see the notes in verdicts/");
+  assert.equal(msg({ origin: "log.emojery.app/g2", size: 3 }), "✅ Verified 3 entries (generation 2)");
 });
