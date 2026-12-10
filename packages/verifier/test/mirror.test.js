@@ -55,6 +55,46 @@ test("copies new anchors along prev, once, and moves latest.json", async () => {
   });
 });
 
+test("a lag the run closed by copying the anchors stays out of its verdict line, so the next run repeats it", async () => {
+  await withDir(async (dir) => {
+    const pub = new Publisher();
+    await pub.seal([leaf(0)]);
+    await pub.publish();
+    await pub.anchor(1_790_000_000);
+    await run(dir, pub);
+    await pub.seal([leaf(1)]);
+    await pub.publish();
+    await pub.anchor(1_790_001_800);
+
+    const record = async (lagged) => {
+      const report = new Report();
+      if (lagged) report.lag("the mirror lags: its newest anchor is 1, the bucket's is 2");
+      report.warn("an unrelated note");
+      await recordRun({ dir, bucket: pub.host("bucket"), logName: pub.logName, keyAt: () => pub.key.pk, report, state: { origin: pub.origin, size: 2 }, jwksAdded: [], now: new Date("2026-10-24T06:00:00Z") });
+    };
+    await record(true);
+    await record(false);
+    const lines = (await readFile(join(dir, "verdicts/2026-10.ndjson"), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+    assert.deepEqual(lines.at(-2).notes, ["an unrelated note"]);
+    assert.deepEqual(lines.at(-1), lines.at(-2));
+  });
+});
+
+test("a lag the run did not close stays in its verdict line", async () => {
+  await withDir(async (dir) => {
+    const pub = new Publisher();
+    await pub.seal([leaf(0)]);
+    await pub.publish();
+    await pub.anchor(1_790_000_000);
+    await run(dir, pub);
+    const report = new Report();
+    report.lag("the mirror lags: its newest anchor is 0, the bucket's is 1");
+    await recordRun({ dir, bucket: pub.host("bucket"), logName: pub.logName, keyAt: () => pub.key.pk, report, state: { origin: pub.origin, size: 1 }, jwksAdded: [], now: new Date("2026-10-24T06:00:00Z") });
+    const lines = (await readFile(join(dir, "verdicts/2026-10.ndjson"), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+    assert.deepEqual(lines.at(-1).notes, ["the mirror lags: its newest anchor is 0, the bucket's is 1"]);
+  });
+});
+
 test("keeps a differing anchor beside the mirror's copy and fails the run", async () => {
   await withDir(async (dir) => {
     const pub = new Publisher();

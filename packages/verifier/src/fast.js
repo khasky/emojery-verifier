@@ -295,7 +295,7 @@ async function mirrorCheck(ctx, prefix, anchor, chain, subtree, cp) {
   if (!latest.ok) {
     if (!latest.missing) ctx.report.wait("the mirror could not be read: the anchor is not checked against the shared history");
     else if (ctx.now - oldestUnseen > 4 * ctx.pins.anchorIntervalS) ctx.report.wait(`the mirror still holds no anchor of ${s.origin}`);
-    else ctx.report.warn(`the mirror holds no anchor of ${s.origin} yet`);
+    else ctx.report.lag(`the mirror holds no anchor of ${s.origin} yet`);
     return;
   }
   const L = await anchorOrFail(ctx, text(latest), `mirror ${prefix}/anchors/latest.json`);
@@ -313,13 +313,13 @@ async function mirrorCheck(ctx, prefix, anchor, chain, subtree, cp) {
     const lacked = chain.filter((a) => a.checkpoint && a.checkpoint.size > L.checkpoint.size).at(-1) ?? anchor;
     const unseen = ctx.now - /** @type {number} */ (lacked.anchoredAt);
     if (unseen > 4 * ctx.pins.anchorIntervalS) ctx.report.wait(`anchor ${lacked.checkpoint?.size} has been in the bucket for ${duration(unseen)} and is not in the mirror yet`);
-    else ctx.report.warn(`the mirror lags: its newest anchor is ${L.checkpoint.size}, the bucket's is ${s.size}`);
+    else ctx.report.lag(`the mirror lags: its newest anchor is ${L.checkpoint.size}, the bucket's is ${s.size}`);
     if (s.size <= cp.size) await tileCheck(ctx, () => consistent(subtree, L.checkpoint, s, "the mirror's newest anchor and the bucket's"), anchor);
     return;
   }
   const gap = /** @type {number} */ (L.anchoredAt) - /** @type {number} */ (anchor.anchoredAt);
   if (gap >= 2 * ctx.pins.anchorIntervalS) ctx.report.fail(`anchor ${s.size} is missing from the mirror, whose newest anchor ${L.checkpoint.size} is ${gap} s newer: an anchor kept out of the shared history`);
-  else ctx.report.warn(`anchor ${s.size} is not in the mirror yet`);
+  else ctx.report.lag(`anchor ${s.size} is not in the mirror yet`);
 }
 
 /**
