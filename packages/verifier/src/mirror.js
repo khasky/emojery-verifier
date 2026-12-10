@@ -128,29 +128,57 @@ export async function mirrorAnchors(dir, bucket, prefix) {
 }
 
 /**
- * The commit message for one run, lowercase, its first line led by the run's main event the
- * way the old log's history read: a failure, a new generation, new anchors, new keys, a new
- * index.json, else the verdict alone. The body lists everything the commit holds.
+ * The commit message for one run, in plain words for a reader who does not know the system: the
+ * first line names the run's main event (a failure, a restart, new anchors, new keys, a new
+ * index.json, else the verdict) with the entry count, and a body follows only to add what that
+ * line leaves out. The generation is named when it is past the first.
  * @param {{ verdict: string, origin: string | null, size: number | null, full: boolean, anchor: { origin: string, size: number } | null, anchors: number, conflicts: number, opened: string | null, jwks: number, index: boolean }} r
  */
 export function commitMessage(r) {
   const verdict = r.verdict.toLowerCase();
-  const at = `${r.origin ?? "-"} ${r.size ?? "-"}`;
-  const wait = verdict === "wait" ? " (wait)" : "";
+  const waiting = verdict === "wait";
+  const gen = (/** @type {string | null} */ origin) => Number(/\/g(\d+)$/.exec(origin ?? "")?.[1] ?? 0);
+  const where = (/** @type {string | null} */ origin) => (gen(origin) > 0 ? ` (generation ${gen(origin)})` : "");
+  const entries = (/** @type {number | null} */ n) => (n === null ? "an unknown number of entries" : `${n} ${n === 1 ? "entry" : "entries"}`);
+  const keys = (/** @type {number} */ n) => `${n} new sign-in provider ${n === 1 ? "key" : "keys"}`;
+  const at = `${entries(r.size)}${where(r.origin)}`;
+  const wait = waiting ? " (check waiting)" : "";
+  /** @type {"conflict" | "fail" | "opened" | "anchor" | "jwks" | "index" | "verdict"} */
+  let kind;
   let head;
-  if (r.conflicts) head = `❌ anchor conflict ${at}`;
-  else if (verdict === "fail") head = `❌ fail ${at}`;
-  else if (r.opened) head = `🧹 new generation ${r.opened}${wait}`;
-  else if (r.anchor) head = `${wait ? "⏳" : "⚓"} anchor ${r.anchor.origin} ${r.anchor.size}`;
-  else if (r.jwks) head = `🔐 add ${r.jwks} jwks ${r.jwks === 1 ? "key" : "keys"}${wait}`;
-  else if (r.index) head = `🧭 update index${wait}`;
-  else head = `${wait ? "⏳" : "✅"} ${r.full ? "full " : ""}${verdict} ${at}`;
-  const body = [`verdict: ${verdict} at ${at}${r.full ? ", full replay" : ""}`];
-  if (r.anchors) body.push(`anchors: ${r.anchors} new`);
-  if (r.conflicts) body.push(`anchor conflicts: ${r.conflicts}`);
-  if (r.jwks) body.push(`jwks: ${r.jwks} new`);
-  if (r.index) body.push("index.json: updated");
-  return `${head}\n\n${body.join("\n")}`;
+  if (r.conflicts) {
+    kind = "conflict";
+    head = `❌ Anchor conflict at ${at}: the log served a different anchor than the one recorded here`;
+  } else if (verdict === "fail") {
+    kind = "fail";
+    head = `❌ Check failed at ${at}: the log is inconsistent, see the notes in verdicts/`;
+  } else if (r.opened) {
+    kind = "opened";
+    // The first anchors of g0 are the log's start; of any later generation, a restart.
+    const size = r.anchor ? ` at ${entries(r.anchor.size)}` : "";
+    head = gen(r.opened) === 0 ? `🌱 Log started: first timestamp in Rekor${size}${wait}` : `🧹 Log restarted as generation ${gen(r.opened)}${wait}`;
+  } else if (r.anchor) {
+    kind = "anchor";
+    const many = r.anchors > 1 ? ` (${r.anchors} anchors)` : "";
+    head = `${waiting ? "⏳" : "⚓"} Timestamped the log at ${entries(r.anchor.size)}${where(r.anchor.origin)} in Rekor${many}${wait}`;
+  } else if (r.jwks) {
+    kind = "jwks";
+    head = `🔐 Saved ${keys(r.jwks)}${wait}`;
+  } else if (r.index) {
+    kind = "index";
+    head = `🧭 Updated the record of log restarts (index.json)${wait}`;
+  } else {
+    kind = "verdict";
+    if (waiting) head = `⏳ Check waiting at ${at}: the newest part is not timestamped or not reachable yet`;
+    else head = r.full ? `🔍 Nightly full check: all ${at} replayed and verified` : `✅ Verified ${at}`;
+  }
+  const body = [];
+  if (r.full && kind !== "verdict") body.push("Nightly full check: every entry was replayed from the start.");
+  if (r.conflicts > 1) body.push(`${r.conflicts} anchors conflict.`);
+  if (r.anchors && kind !== "anchor" && kind !== "opened") body.push(`Also timestamped ${r.anchors} ${r.anchors === 1 ? "anchor" : "anchors"} in Rekor.`);
+  if (r.jwks && kind !== "jwks") body.push(`Also saved ${keys(r.jwks)}.`);
+  if (r.index && kind !== "index") body.push("Also updated index.json.");
+  return body.length ? `${head}\n\n${body.join("\n")}` : head;
 }
 
 /**
