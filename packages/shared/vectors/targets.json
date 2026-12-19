@@ -265,6 +265,91 @@
    "site": "reddit",
    "url": "https://redd.it/abc12",
    "targetId": "t3_abc12"
+  },
+  {
+   "site": "bluesky",
+   "url": "https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l",
+   "targetId": "bsky.app/3l6oveex3ii2l"
+  },
+  {
+   "site": "bluesky",
+   "url": "https://bsky.app/profile/Khasky.bsky.social/post/3l6oveex3ii2l/?ref=x",
+   "targetId": "khasky.bsky.social/3l6oveex3ii2l"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/@Mastodon/117762358651459689",
+   "targetId": "117762358651459689"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/@user@example.org/117762358651459689/",
+   "targetId": "117762358651459689"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/deck/@Mastodon/117762358651459689",
+   "targetId": "117762358651459689"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/users/Mastodon/statuses/117762358651459689",
+   "targetId": "117762358651459689"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/statuses/117762358651459689",
+   "targetId": "117762358651459689"
+  },
+  {
+   "site": "minds",
+   "url": "https://www.minds.com/newsfeed/1980957025361727492",
+   "targetId": "1980957025361727492"
+  },
+  {
+   "site": "minds",
+   "url": "https://minds.com/newsfeed/1980957025361727492/?referrer=x",
+   "targetId": "1980957025361727492"
+  },
+  {
+   "site": "truthsocial",
+   "url": "https://truthsocial.com/@realDonaldTrump/posts/117808651866525796",
+   "targetId": "117808651866525796"
+  },
+  {
+   "site": "truthsocial",
+   "url": "https://truthsocial.com/@realDonaldTrump/117808651866525796",
+   "targetId": "117808651866525796"
+  },
+  {
+   "site": "truthsocial",
+   "url": "https://truthsocial.com/group/photographs/posts/117808651866525796",
+   "targetId": "117808651866525796"
+  },
+  {
+   "site": "tumblr",
+   "url": "https://www.tumblr.com/staff/828009069026721792/premium-just-got-better",
+   "targetId": "828009069026721792"
+  },
+  {
+   "site": "tumblr",
+   "url": "https://www.tumblr.com/staff/828009069026721792",
+   "targetId": "828009069026721792"
+  },
+  {
+   "site": "tumblr",
+   "url": "https://tumblr.com/staff/828009069026721792/?source=share",
+   "targetId": "828009069026721792"
+  },
+  {
+   "site": "wonderful",
+   "url": "https://wonderful.dev/khasky/post/thread_qvh4l82zbt0c2se5u44qphc6",
+   "targetId": "thread_qvh4l82zbt0c2se5u44qphc6"
+  },
+  {
+   "site": "wonderful",
+   "url": "https://wonderful.dev/khasky/post/thread_qvh4l82zbt0c2se5u44qphc6/?x=1",
+   "targetId": "thread_qvh4l82zbt0c2se5u44qphc6"
   }
  ],
  "noTarget": [
@@ -455,6 +540,74 @@
   {
    "site": "facebook",
    "url": "https://www.facebook.com/zuck/posts/1234567890"
+  },
+  {
+   "site": "bluesky",
+   "url": "https://bsky.app/profile/bsky.app"
+  },
+  {
+   "site": "bluesky",
+   "url": "https://bsky.app/profile/did:plc:z72i7hdynmk6r22z27h6tvur/post/3l6oveex3ii2l"
+  },
+  {
+   "site": "bluesky",
+   "url": "https://bsky.app/profile/bsky.app/post/3l6oveex3ii2l/liked-by"
+  },
+  {
+   "site": "bluesky",
+   "url": "https://bsky.app/profile/bsky.app/feed/whats-hot"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/@Mastodon"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/@Mastodon/117762358651459689/reblogs"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.social/tags/117762358651459689"
+  },
+  {
+   "site": "mastodon",
+   "url": "https://mastodon.online/@Mastodon/117762358651459689"
+  },
+  {
+   "site": "minds",
+   "url": "https://www.minds.com/newsfeed/subscriptions"
+  },
+  {
+   "site": "minds",
+   "url": "https://www.minds.com/khasky/"
+  },
+  {
+   "site": "truthsocial",
+   "url": "https://truthsocial.com/@realDonaldTrump"
+  },
+  {
+   "site": "truthsocial",
+   "url": "https://truthsocial.com/@realDonaldTrump/posts/117808651866525796/retruths"
+  },
+  {
+   "site": "tumblr",
+   "url": "https://www.tumblr.com/staff"
+  },
+  {
+   "site": "tumblr",
+   "url": "https://www.tumblr.com/tagged/2026"
+  },
+  {
+   "site": "tumblr",
+   "url": "https://staff.tumblr.com/post/828009069026721792"
+  },
+  {
+   "site": "wonderful",
+   "url": "https://wonderful.dev/khasky"
+  },
+  {
+   "site": "wonderful",
+   "url": "https://wonderful.dev/khasky/post/thread_short"
   }
  ],
  "valid": [
@@ -595,6 +748,42 @@
   {
    "site": "nosuchsite",
    "targetId": "1"
+  },
+  {
+   "site": "bluesky",
+   "targetId": "3l6oveex3ii2l"
+  },
+  {
+   "site": "bluesky",
+   "targetId": "Bsky.app/3l6oveex3ii2l"
+  },
+  {
+   "site": "bluesky",
+   "targetId": "bsky/3l6oveex3ii2l"
+  },
+  {
+   "site": "bluesky",
+   "targetId": "did:plc:z72i7hdynmk6r22z27h6tvur/3l6oveex3ii2l"
+  },
+  {
+   "site": "mastodon",
+   "targetId": "0117762358651459689"
+  },
+  {
+   "site": "minds",
+   "targetId": "newsfeed/1"
+  },
+  {
+   "site": "truthsocial",
+   "targetId": "posts/1"
+  },
+  {
+   "site": "tumblr",
+   "targetId": "staff/828009069026721792"
+  },
+  {
+   "site": "wonderful",
+   "targetId": "qvh4l82zbt0c2se5u44qphc6"
   }
  ]
 }
