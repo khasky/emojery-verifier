@@ -195,6 +195,13 @@ export const SITES = Object.freeze({
     // The site needs the author the id does not carry.
     toUrl: () => null,
   },
+  steam: {
+    hosts: new Set(["store.steampowered.com"]),
+    // The age gate answers the same path under /agecheck.
+    fromUrl: (url) => group(url.pathname.match(/^\/(?:agecheck\/)?app\/([1-9][0-9]{0,9})(?:\/[^/]*)?\/?$/), 1),
+    idPattern: /^[1-9][0-9]{0,9}$/,
+    toUrl: (id) => `https://store.steampowered.com/app/${id}/`,
+  },
   gitlab: {
     hosts: new Set(["gitlab.com"]),
     // The canonical id is the numeric project id the page carries; the URL gives only
