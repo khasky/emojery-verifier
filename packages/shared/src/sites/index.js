@@ -20,6 +20,8 @@
 const RESERVED_GITHUB = new Set(["about", "codespaces", "collections", "contact", "events", "explore", "features", "issues", "login", "logout", "marketplace", "new", "notifications", "organizations", "orgs", "pricing", "pulls", "search", "settings", "signup", "site", "sponsors", "topics", "trending"]);
 const RESERVED_GITLAB = new Set(["-", "admin", "dashboard", "explore", "groups", "help", "oauth", "profile", "projects", "search", "users"]);
 
+const RESERVED_TUMBLR = new Set(["blog", "communities", "dashboard", "docs", "explore", "help", "likes", "new", "post", "search", "settings", "tagged"]);
+
 /** @param {string} id */
 const encodePath = (id) => id.split("/").map(encodeURIComponent).join("/");
 
@@ -143,6 +145,54 @@ export const SITES = Object.freeze({
     fromUrl: (url) => group(url.pathname.match(/^\/game\/([1-9][0-9]{0,11})\/[^/]+\/?$/), 1),
     idPattern: /^[1-9][0-9]{0,11}$/,
     // The site needs a slug segment the id does not carry.
+    toUrl: () => null,
+  },
+  bluesky: {
+    hosts: new Set(["bsky.app"]),
+    // A record key is unique inside one account only, so the id carries the handle too.
+    // A did: URL names the same post by the account's other name and yields nothing.
+    fromUrl: (url) => {
+      const m = url.pathname.match(/^\/profile\/([^/]+)\/post\/([2-7a-j][2-7a-z]{12})\/?$/);
+      return m ? `${m[1].toLowerCase()}/${m[2]}` : null;
+    },
+    idPattern: /^(?=[^/]{4,240}\/)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+\/[2-7a-j][2-7a-z]{12}$/,
+    toUrl: (id) => `https://bsky.app/profile/${id.replace("/", "/post/")}`,
+  },
+  mastodon: {
+    // One server. Status ids are local to the server that shows them, so another server
+    // would need its own prefix.
+    hosts: new Set(["mastodon.social"]),
+    fromUrl: (url) => group(url.pathname.match(/^\/(?:deck\/)?@[A-Za-z0-9_.-]+(?:@[A-Za-z0-9.-]+)?\/([1-9][0-9]{0,19})\/?$/) ?? url.pathname.match(/^\/(?:users\/[A-Za-z0-9_.-]+\/)?statuses\/([1-9][0-9]{0,19})\/?$/), 1),
+    idPattern: /^[1-9][0-9]{0,19}$/,
+    toUrl: (id) => `https://mastodon.social/statuses/${id}`,
+  },
+  minds: {
+    hosts: new Set(["minds.com", "www.minds.com"]),
+    fromUrl: (url) => group(url.pathname.match(/^\/newsfeed\/([1-9][0-9]{0,19})\/?$/), 1),
+    idPattern: /^[1-9][0-9]{0,19}$/,
+    toUrl: (id) => `https://www.minds.com/newsfeed/${id}`,
+  },
+  truthsocial: {
+    hosts: new Set(["truthsocial.com"]),
+    fromUrl: (url) => group(url.pathname.match(/^\/@[A-Za-z0-9_.-]+\/(?:posts\/)?([1-9][0-9]{0,19})\/?$/) ?? url.pathname.match(/^\/group\/[^/]+\/posts\/([1-9][0-9]{0,19})\/?$/), 1),
+    idPattern: /^[1-9][0-9]{0,19}$/,
+    toUrl: (id) => `https://truthsocial.com/@i/posts/${id}`,
+  },
+  tumblr: {
+    hosts: new Set(["tumblr.com", "www.tumblr.com"]),
+    fromUrl: (url) => {
+      const m = url.pathname.match(/^\/([A-Za-z0-9-]{1,32})\/([1-9][0-9]{0,19})(?:\/[^/]*)?\/?$/);
+      return m && !RESERVED_TUMBLR.has(m[1].toLowerCase()) ? m[2] : null;
+    },
+    idPattern: /^[1-9][0-9]{0,19}$/,
+    // The site needs the blog name the id does not carry.
+    toUrl: () => null,
+  },
+  wonderful: {
+    hosts: new Set(["wonderful.dev"]),
+    fromUrl: (url) => group(url.pathname.match(/^\/[^/]+\/post\/(thread_[a-z0-9]{24})\/?$/), 1),
+    idPattern: /^thread_[a-z0-9]{24}$/,
+    // The site needs the author the id does not carry.
     toUrl: () => null,
   },
   gitlab: {
