@@ -350,6 +350,26 @@
    "site": "wonderful",
    "url": "https://wonderful.dev/khasky/post/thread_qvh4l82zbt0c2se5u44qphc6/?x=1",
    "targetId": "thread_qvh4l82zbt0c2se5u44qphc6"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/app/578080/PUBG_BATTLEGROUNDS/",
+   "targetId": "578080"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/app/578080",
+   "targetId": "578080"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/app/578080/?l=german",
+   "targetId": "578080"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/agecheck/app/578080/",
+   "targetId": "578080"
   }
  ],
  "noTarget": [
@@ -608,6 +628,26 @@
   {
    "site": "wonderful",
    "url": "https://wonderful.dev/khasky/post/thread_short"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/sub/54029/"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/bundle/232/"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/app/0/"
+  },
+  {
+   "site": "steam",
+   "url": "https://store.steampowered.com/app/578080/PUBG_BATTLEGROUNDS/extra"
+  },
+  {
+   "site": "steam",
+   "url": "https://steamcommunity.com/app/578080"
   }
  ],
  "valid": [
@@ -658,6 +698,10 @@
   {
    "site": "imdb",
    "targetId": "tt0959621"
+  },
+  {
+   "site": "steam",
+   "targetId": "578080"
   }
  ],
  "invalid": [
@@ -784,6 +828,10 @@
   {
    "site": "wonderful",
    "targetId": "qvh4l82zbt0c2se5u44qphc6"
+  },
+  {
+   "site": "steam",
+   "targetId": "app/578080"
   }
  ]
 }
