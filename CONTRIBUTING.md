@@ -13,3 +13,7 @@ The log format in [docs/PROTOCOL.md](docs/PROTOCOL.md) is frozen by the log's fi
 ## Tests
 
 `pnpm install`, then `pnpm test`. The vectors under `packages/shared/vectors/handwritten/` are typed from PROTOCOL.md by hand and are the oracle for the encoder: when the two disagree, the text decides, and a change to those vectors needs a change to the text.
+
+## Releases
+
+Both packages carry one version, kept equal in the three `package.json` files. A pull request raises it; a signed `vX.Y.Z` tag on its merge commit then runs `publish.yml`, which publishes both packages to npm and creates the GitHub release.
