@@ -9,6 +9,9 @@ name: Publish
 # provenance statement tying the tarball to this workflow run and commit. Each package names
 # this repository, this workflow file and the `npm` environment as its trusted publisher on
 # npmjs.com.
+#
+# The GitHub release follows once both packages are on npm, with notes listing the pull requests
+# merged since the previous release.
 
 on:
   push:
@@ -76,3 +79,17 @@ jobs:
 
       - name: Publish @emojery/verifier
         run: npm publish "$RUNNER_TEMP/pack/emojery-verifier-${GITHUB_REF_NAME#v}.tgz" --access public --provenance
+
+  github-release:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
