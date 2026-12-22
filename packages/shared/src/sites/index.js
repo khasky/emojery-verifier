@@ -166,12 +166,6 @@ export const SITES = Object.freeze({
     idPattern: /^[1-9][0-9]{0,19}$/,
     toUrl: (id) => `https://mastodon.social/statuses/${id}`,
   },
-  minds: {
-    hosts: new Set(["minds.com", "www.minds.com"]),
-    fromUrl: (url) => group(url.pathname.match(/^\/newsfeed\/([1-9][0-9]{0,19})\/?$/), 1),
-    idPattern: /^[1-9][0-9]{0,19}$/,
-    toUrl: (id) => `https://www.minds.com/newsfeed/${id}`,
-  },
   truthsocial: {
     hosts: new Set(["truthsocial.com"]),
     fromUrl: (url) => group(url.pathname.match(/^\/@[A-Za-z0-9_.-]+\/(?:posts\/)?([1-9][0-9]{0,19})\/?$/) ?? url.pathname.match(/^\/group\/[^/]+\/posts\/([1-9][0-9]{0,19})\/?$/), 1),
