@@ -302,16 +302,6 @@
    "targetId": "117762358651459689"
   },
   {
-   "site": "minds",
-   "url": "https://www.minds.com/newsfeed/1980957025361727492",
-   "targetId": "1980957025361727492"
-  },
-  {
-   "site": "minds",
-   "url": "https://minds.com/newsfeed/1980957025361727492/?referrer=x",
-   "targetId": "1980957025361727492"
-  },
-  {
    "site": "truthsocial",
    "url": "https://truthsocial.com/@realDonaldTrump/posts/117808651866525796",
    "targetId": "117808651866525796"
@@ -594,14 +584,6 @@
    "url": "https://mastodon.online/@Mastodon/117762358651459689"
   },
   {
-   "site": "minds",
-   "url": "https://www.minds.com/newsfeed/subscriptions"
-  },
-  {
-   "site": "minds",
-   "url": "https://www.minds.com/khasky/"
-  },
-  {
    "site": "truthsocial",
    "url": "https://truthsocial.com/@realDonaldTrump"
   },
@@ -812,10 +794,6 @@
   {
    "site": "mastodon",
    "targetId": "0117762358651459689"
-  },
-  {
-   "site": "minds",
-   "targetId": "newsfeed/1"
   },
   {
    "site": "truthsocial",
